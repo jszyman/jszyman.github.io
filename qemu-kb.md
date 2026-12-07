@@ -20,3 +20,30 @@ qemu-system-aarch64 --version
 # Copyright (c) 2003-2025 Fabrice Bellard and the QEMU Project developers
 
 ```
+
+## Prepare ARM64 Linux VM files
+```shell
+mkdir -p ~/vms/debian-arm64
+cd ~/vms/debian-arm64
+
+# Download the Debian ARM64 netinst ISO
+wget -O debian-13.8.0-arm64-netinst.iso  https://cdimage.debian.org/debian-cd/current/arm64/iso-cd/debian-13.8.0-arm64-netinst.iso
+ls -lah  debian-13.8.0-arm64-netinst.iso & file debian-13.8.0-arm64-netinst.iso
+# shall show similar output:
+# -rw-r--r-- 1 kuba kuba 704M Nov 21 12:45 debian-13.8.0-arm64-netinst.iso
+# debian-13.8.0-arm64-netinst.iso: ISO 9660 CD-ROM filesystem data (DOS/MBR boot sector) 'Debian 13.8.0 arm64 n' (bootable)
+
+# Create a 20 GB virtual hard drive
+qemu-img create -f qcow2 debian-arm64.qcow2 20G
+
+# Copy the writable UEFI variable store into your current directory
+# 
+cp /usr/share/AAVMF/AAVMF_VARS.fd ./AAVMF_VARS.fd
+```
+
+`AAVMF_VARS.fd` is a local, writable UEFI NVRAM variable store file for an ARM64 QEMU virtual machine.
+
+- Stores persistent boot entries: When the Debian installer finishes, it writes the UEFI boot entry (`debian / grubaa64.efi`), boot order, and firmware settings into `./AAVMF_VARS.fd` so the VM can boot from your virtual hard drive afterward.
+- Pairs with `AAVMF_CODE.fd`: QEMU splits ARM64 UEFI into two flash drives `AAVMF_CODE.fd` (mounted `readonly=on`) holds the actual UEFI firmware code, while `./AAVMF_VARS.fd` (mounted `read-write`) acts as the virtual motherboard's NVRAM chip.
+- The system original file at `/usr/share/AAVMF/AAVMF_VARS.fd` is a clean template owned by root; copying it to `~/vms/debian-arm64/AAVMF_VARS.fd` gives specific VM its own writable copy without modifying system files.
+
