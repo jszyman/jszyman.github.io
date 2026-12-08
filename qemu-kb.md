@@ -91,3 +91,18 @@ qemu-system-aarch64 \
   -device usb-tablet \
   -display gtk
 ```
+
+## QEMU process management
+```shell
+# show qemu process info
+ps aux | grep [q]emu
+
+# send SIGTERM to qemu process - gracefully quit
+pkill -f "qemu-system-aarch64"
+```
+
+`grep [q]emu` trick explanation:
+
+`[q]` is a RegExp literal for single `q` character. So grep looks for 
+`qemu` literal in `ps aux` output while its own command line argument has 
+literal `[q]emu` so it is not caught by RegExp.
