@@ -47,3 +47,47 @@ cp /usr/share/AAVMF/AAVMF_VARS.fd ./AAVMF_VARS.fd
 - Pairs with `AAVMF_CODE.fd`: QEMU splits ARM64 UEFI into two flash drives `AAVMF_CODE.fd` (mounted `readonly=on`) holds the actual UEFI firmware code, while `./AAVMF_VARS.fd` (mounted `read-write`) acts as the virtual motherboard's NVRAM chip.
 - The system original file at `/usr/share/AAVMF/AAVMF_VARS.fd` is a clean template owned by root; copying it to `~/vms/debian-arm64/AAVMF_VARS.fd` gives specific VM its own writable copy without modifying system files.
 
+## Boot ARM64 Linux installer from ISO
+```shell
+# ./boot-from-cd.sh
+qemu-system-aarch64 \
+  -machine virt \
+  -cpu cortex-a72 \
+  -smp 4 \
+  -m 4G \
+  -drive if=pflash,format=raw,readonly=on,file=/usr/share/AAVMF/AAVMF_CODE.fd \
+  -drive if=pflash,format=raw,file=./AAVMF_VARS.fd \
+  -drive if=none,file=debian-arm64.qcow2,format=qcow2,id=hd0 \
+  -device virtio-blk-pci,drive=hd0 \
+  -drive if=none,file=debian-13.8.0-arm64-netinst.iso,format=raw,readonly=on,id=cd0 \
+  -device virtio-scsi-pci \
+  -device scsi-cd,drive=cd0 \
+  -netdev user,id=net0 \
+  -device virtio-net-pci,netdev=net0 \
+  -device virtio-gpu-pci \
+  -device qemu-xhci \
+  -device usb-kbd \
+  -device usb-tablet \
+  -display gtk
+```
+
+## Boot ARM64 Linux VM from vda device
+```shell
+# ./boot-from-hd.sh
+qemu-system-aarch64 \
+  -machine virt \
+  -cpu cortex-a72 \
+  -smp 4 \
+  -m 4G \
+  -drive if=pflash,format=raw,readonly=on,file=/usr/share/AAVMF/AAVMF_CODE.fd \
+  -drive if=pflash,format=raw,file=./AAVMF_VARS.fd \
+  -drive if=none,file=debian-arm64.qcow2,format=qcow2,id=hd0 \
+  -device virtio-blk-pci,drive=hd0 \
+  -netdev user,id=net0,hostfwd=tcp::2222-:22 \
+  -device virtio-net-pci,netdev=net0 \
+  -device virtio-gpu-pci \
+  -device qemu-xhci \
+  -device usb-kbd \
+  -device usb-tablet \
+  -display gtk
+```
