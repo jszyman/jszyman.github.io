@@ -71,7 +71,7 @@ qemu-system-aarch64 \
   -display gtk
 ```
 
-## Boot ARM64 Linux VM from vda device
+## Boot ARM64 Linux VM from `vda` device
 ```shell
 # ./boot-from-hd.sh
 qemu-system-aarch64 \
@@ -92,6 +92,22 @@ qemu-system-aarch64 \
   -display gtk
 ```
 
+Connecting device `hd0` to VirtIO block controller 
+
+```
+-drive if=none,file=debian-arm64.qcow2,format=qcow2,id=hd0 \
+-device virtio-blk-pci,drive=hd0 \
+```
+is much faster in QEMU than using SATA controller emulation. Hard drive
+will be visible as `/dev/vda[0-9]` instead of `/dev/sda[0-9]`
+
+Similaryly connecting network interface `net0`
+```
+-netdev user,id=net0,hostfwd=tcp::2222-:22 \
+-device virtio-net-pci,netdev=net0 \
+```
+to VirtIO network controller is much faster than emulating real NIC in QEMU.s
+
 ## QEMU process management
 ```shell
 # show qemu process info
@@ -106,3 +122,19 @@ pkill -f "qemu-system-aarch64"
 `[q]` is a RegExp literal for single `q` character. So grep looks for 
 `qemu` literal in `ps aux` output while its own command line argument has 
 literal `[q]emu` so it is not caught by RegExp.
+
+
+## Linux network interfaces setup
+```bash
+# show list of available network interfaces with their state and IP address
+ip addr
+# bring up interface enp0s2
+ip link set enp0s2 up
+```
+
+To boot with enp0s2 interface always UP add following lines to file `/etc/network/interfaces`
+```
+auto enp0s2
+iface enp0s2 inet dhcp
+```
+and reboot the machine
