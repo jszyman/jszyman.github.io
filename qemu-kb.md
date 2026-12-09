@@ -124,6 +124,25 @@ pkill -f "qemu-system-aarch64"
 literal `[q]emu` so it is not caught by RegExp.
 
 
+## QEMU snapshots
+```bash
+# create backup of disk and UEFI NVRAM
+qemu-img snapshot -c clean_install debian-arm64.qcow2
+qemu-img info debian-arm64.qcow2
+# shall display image and snapshot info similar to this:
+# [cut]
+# Snapshot list:
+# ID      TAG               VM_SIZE                DATE        VM_CLOCK     ICOUNT
+# 1       clean_install         0 B 2026-12-09 14:48:24  0000:00:00.000          0
+# [cut]
+
+cp AAVMF_VARS.fd AAVMF_VARS.fd.bak
+
+# restore snapshot
+qemu-img snapshot -a clean_install debian-arm64.qcow2
+```
+
+
 ## Linux network interfaces setup
 ```bash
 # show list of available network interfaces with their state and IP address
