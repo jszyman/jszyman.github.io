@@ -157,3 +157,33 @@ auto enp0s2
 iface enp0s2 inet dhcp
 ```
 and reboot the machine
+
+## Adding kernel module (eg: nbd)
+### For single use
+```bash
+# add Network Block Device module to kernel
+sudo modprobe nbd
+ls -lah /dev/nbd*
+# shall display list simiular to this:
+# brw-rw---- 1 root disk 43,   0 Dec 10 20:53 /dev/nbd0
+# brw-rw---- 1 root disk 43,  32 Dec 10 20:53 /dev/nbd1
+# brw-rw---- 1 root disk 43, 320 Dec 10 20:53 /dev/nbd10
+# [cut]
+# brw-rw---- 1 root disk 43, 224 Dec 10 20:53 /dev/nbd7
+# brw-rw---- 1 root disk 43, 256 Dec 10 20:53 /dev/nbd8
+# brw-rw---- 1 root disk 43, 288 Dec 10 20:53 /dev/nbd9
+
+# remove module from kernel
+sudo modprobe -r nbd
+```
+
+### Permanent auto-load
+**Remark** make sure `systemd` processes `/etc/modules-load.d/`. 
+This is ensured only if `systemd=true` is enabled in `/etc/wsl.conf`
+```bash
+cat /etc/wsl.conf | grep "systemd="
+echo "nbd" | sudo tee /etc/modules-load.d/nbd.conf
+```
+and reboot the machine
+
+[Back to top](#qemu-kb)
