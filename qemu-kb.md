@@ -178,8 +178,10 @@ sudo modprobe -r nbd
 ```
 
 ### Permanent auto-load
-**Remark** make sure `systemd` processes `/etc/modules-load.d/`. 
-This is ensured only if `systemd=true` is enabled in `/etc/wsl.conf`
+> [!NOTE]
+> Make sure `systemd` processes `/etc/modules-load.d/`.
+> This is ensured only if `systemd=true` is enabled in `/etc/wsl.conf`.
+
 ```bash
 cat /etc/wsl.conf | grep "systemd="
 echo "nbd" | sudo tee /etc/modules-load.d/nbd.conf
