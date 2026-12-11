@@ -1,11 +1,12 @@
 # QEMU KB
 
 ## QEMU setup within WSL
+
 ```shell
 sudo apt update
 sudo apt-get install qemu-system
 apt list --installed "qemu*"
-# shall show similar output:
+# should show similar output:
 # qemu-block-extra/resolute-updates,now 1:10.2.1+ds-1ubuntu3.4 amd64 [installed,automatic]
 # qemu-efi-aarch64/resolute-updates,now 2025.11-3ubuntu7.4 all [installed,automatic]
 # qemu-efi-riscv64/resolute-updates,now 2025.11-3ubuntu7.4 all [installed,automatic]
@@ -15,21 +16,22 @@ apt list --installed "qemu*"
 # qemu-utils/resolute-updates,now 1:10.2.1+ds-1ubuntu3.4 amd64 [installed]
 
 qemu-system-aarch64 --version
-# shall show similar output:
+# should show similar output:
 # QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.4)
 # Copyright (c) 2003-2025 Fabrice Bellard and the QEMU Project developers
 
 ```
 
 ## Prepare ARM64 Linux VM files
+
 ```shell
 mkdir -p ~/vms/debian-arm64
 cd ~/vms/debian-arm64
 
 # Download the Debian ARM64 netinst ISO
 wget -O debian-13.8.0-arm64-netinst.iso  https://cdimage.debian.org/debian-cd/current/arm64/iso-cd/debian-13.8.0-arm64-netinst.iso
-ls -lah  debian-13.8.0-arm64-netinst.iso & file debian-13.8.0-arm64-netinst.iso
-# shall show similar output:
+ls -lah  debian-13.8.0-arm64-netinst.iso && file debian-13.8.0-arm64-netinst.iso
+# should show similar output:
 # -rw-r--r-- 1 kuba kuba 704M Nov 21 12:45 debian-13.8.0-arm64-netinst.iso
 # debian-13.8.0-arm64-netinst.iso: ISO 9660 CD-ROM filesystem data (DOS/MBR boot sector) 'Debian 13.8.0 arm64 n' (bootable)
 
@@ -37,7 +39,6 @@ ls -lah  debian-13.8.0-arm64-netinst.iso & file debian-13.8.0-arm64-netinst.iso
 qemu-img create -f qcow2 debian-arm64.qcow2 20G
 
 # Copy the writable UEFI variable store into your current directory
-# 
 cp /usr/share/AAVMF/AAVMF_VARS.fd ./AAVMF_VARS.fd
 ```
 
@@ -45,9 +46,10 @@ cp /usr/share/AAVMF/AAVMF_VARS.fd ./AAVMF_VARS.fd
 
 - Stores persistent boot entries: When the Debian installer finishes, it writes the UEFI boot entry (`debian / grubaa64.efi`), boot order, and firmware settings into `./AAVMF_VARS.fd` so the VM can boot from your virtual hard drive afterward.
 - Pairs with `AAVMF_CODE.fd`: QEMU splits ARM64 UEFI into two flash drives `AAVMF_CODE.fd` (mounted `readonly=on`) holds the actual UEFI firmware code, while `./AAVMF_VARS.fd` (mounted `read-write`) acts as the virtual motherboard's NVRAM chip.
-- The system original file at `/usr/share/AAVMF/AAVMF_VARS.fd` is a clean template owned by root; copying it to `~/vms/debian-arm64/AAVMF_VARS.fd` gives specific VM its own writable copy without modifying system files.
+- The system's original file at `/usr/share/AAVMF/AAVMF_VARS.fd` is a clean template owned by root; copying it to `~/vms/debian-arm64/AAVMF_VARS.fd` gives this VM its own writable copy without modifying system files.
 
 ## Boot ARM64 Linux installer from ISO
+
 ```shell
 # ./boot-from-cd.sh
 qemu-system-aarch64 \
@@ -72,6 +74,7 @@ qemu-system-aarch64 \
 ```
 
 ## Boot ARM64 Linux VM from `vda` device
+
 ```shell
 # ./boot-from-hd.sh
 qemu-system-aarch64 \
@@ -92,23 +95,27 @@ qemu-system-aarch64 \
   -display gtk
 ```
 
-Connecting device `hd0` to VirtIO block controller 
+Connecting device `hd0` to VirtIO block controller
 
-```
+```text
 -drive if=none,file=debian-arm64.qcow2,format=qcow2,id=hd0 \
 -device virtio-blk-pci,drive=hd0 \
 ```
+
 is much faster in QEMU than using SATA controller emulation. Hard drive
 will be visible as `/dev/vda[0-9]` instead of `/dev/sda[0-9]`
 
-Similaryly connecting network interface `net0`
-```
+Similarly connecting network interface `net0`
+
+```text
 -netdev user,id=net0,hostfwd=tcp::2222-:22 \
 -device virtio-net-pci,netdev=net0 \
 ```
-to VirtIO network controller is much faster than emulating real NIC in QEMU.s
+
+to VirtIO network controller is much faster than emulating real NIC in QEMU.
 
 ## Headless boot and shutdown
+
 ```bash
 # headless-boot-from-hd.sh
 qemu-system-aarch64 \
@@ -126,8 +133,10 @@ qemu-system-aarch64 \
   -nographic
 
 ```
-Flag `-monitor` opens Unix-socket on WSL host which can be used to 
-control QEMU system via `netcat`, eg:
+
+Flag `-monitor` opens Unix-socket on WSL host which can be used to
+control QEMU system via `netcat`, for example:
+
 ```bash
 # send single command and immediately close connection
 echo "system_powerdown" | nc -N -U /tmp/qemu-monitor.sock
@@ -141,7 +150,7 @@ nc -U /tmp/qemu-monitor.sock
 #  PC=ffff800080f56688 X00=0000000000000005 X01=ffff0000ff5db690
 # X02=0000000000036931 X03=0000000000000000 X04=ffff80007d647000
 # X05=4000000000000000 X06=7fffffffffffffff X07=7fffffffffffffff
-# [cut]}
+# [cut]
 # Q26=6e2f646d65747379:732f6e75722f0001 Q27=0000000000000000:0000000000000000
 # Q28=0000000000000000:0000000000000000 Q29=0000000000000000:0000000000000000
 # Q30=0000000000000000:0000000000000000 Q31=000000002e1f4428:0000000000000503
@@ -152,9 +161,11 @@ nc -U /tmp/qemu-monitor.sock
 # (qemu) system_powerdown
 # system_powerdown
 ```
-To exit interactive console push `ctrl + a`. 
+
+To exit interactive console push `ctrl + c`.
 
 ## QEMU process management
+
 ```shell
 # show qemu process info
 ps aux | grep [q]emu
@@ -165,31 +176,43 @@ pkill -f "qemu-system-aarch64"
 
 `grep [q]emu` trick explanation:
 
-`[q]` is a RegExp literal for single `q` character. So grep looks for 
-`qemu` literal in `ps aux` output while its own command line argument has 
+`[q]` is a RegExp literal for single `q` character. So grep looks for
+`qemu` literal in `ps aux` output while its own command line argument has
 literal `[q]emu` so it is not caught by RegExp.
 
 
 ## QEMU snapshots
+
+> **Important**
+>
+> Shut down the guest and stop QEMU before creating or
+> restoring a snapshot with `qemu-img`. Do not run these commands against a
+> disk image that is in use. The UEFI variable store (`AAVMF_VARS.fd`) is
+> separate from the disk image, so back it up and restore it separately if
+> you want to preserve or roll back firmware settings too.
+
 ```bash
-# create backup of disk and UEFI NVRAM
+# create backup of disk...
 qemu-img snapshot -c clean_install debian-arm64.qcow2
 qemu-img info debian-arm64.qcow2
-# shall display image and snapshot info similar to this:
+# should display image and snapshot info similar to this:
 # [cut]
 # Snapshot list:
 # ID      TAG               VM_SIZE                DATE        VM_CLOCK     ICOUNT
 # 1       clean_install         0 B 2026-12-09 14:48:24  0000:00:00.000          0
 # [cut]
-
+# ...and UEFI NVRAM
 cp AAVMF_VARS.fd AAVMF_VARS.fd.bak
 
-# restore snapshot
+# restore snapshot...
 qemu-img snapshot -a clean_install debian-arm64.qcow2
+# ...and NVRAM file
+cp AAVMF_VARS.fd.bak AAVMF_VARS.fd
 ```
 
 
 ## Linux network interfaces setup
+
 ```bash
 # show list of available network interfaces with their state and IP address
 ip addr
@@ -198,19 +221,23 @@ ip link set enp0s2 up
 ```
 
 To boot with enp0s2 interface always UP add following lines to file `/etc/network/interfaces`
-```
+
+```text
 auto enp0s2
 iface enp0s2 inet dhcp
 ```
+
 and reboot the machine
 
-## Adding kernel module (eg: nbd)
+## Adding kernel module (for example: nbd)
+
 ### For single use
+
 ```bash
 # add Network Block Device module to kernel
 sudo modprobe nbd
 ls -lah /dev/nbd*
-# shall display list simiular to this:
+# should display list similar to this:
 # brw-rw---- 1 root disk 43,   0 Dec 10 20:53 /dev/nbd0
 # brw-rw---- 1 root disk 43,  32 Dec 10 20:53 /dev/nbd1
 # brw-rw---- 1 root disk 43, 320 Dec 10 20:53 /dev/nbd10
@@ -224,15 +251,18 @@ sudo modprobe -r nbd
 ```
 
 ### Permanent auto-load
+
 > **Note**
 >
 > Make sure `systemd` processes `/etc/modules-load.d/`.
-> This is ensured only if `systemd=true` is enabled in `/etc/wsl.conf`.
+> This is ensured only if `systemd=true` is enabled in `/etc/wsl.conf`
+> in section `[boot]`.
 
 ```bash
 cat /etc/wsl.conf | grep "systemd="
 echo "nbd" | sudo tee /etc/modules-load.d/nbd.conf
 ```
+
 and reboot the machine
 
 [Back to top](#qemu-kb)
