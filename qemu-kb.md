@@ -108,6 +108,52 @@ Similaryly connecting network interface `net0`
 ```
 to VirtIO network controller is much faster than emulating real NIC in QEMU.s
 
+## Headless boot and shutdown
+```bash
+# headless-boot-from-hd.sh
+qemu-system-aarch64 \
+  -machine virt \
+  -cpu cortex-a72 \
+  -smp 4 \
+  -m 4G \
+  -drive if=pflash,format=raw,readonly=on,file=/usr/share/AAVMF/AAVMF_CODE.fd \
+  -drive if=pflash,format=raw,file=./AAVMF_VARS.fd \
+  -drive if=none,file=debian-arm64.qcow2,format=qcow2,id=hd0 \
+  -device virtio-blk-pci,drive=hd0 \
+  -netdev user,id=net0,hostfwd=tcp::2222-:22 \
+  -device virtio-net-pci,netdev=net0 \
+  -monitor unix:/tmp/qemu-monitor.sock,server,nowait \
+  -nographic
+
+```
+Flag `-monitor` opens Unix-socket on WSL host which can be used to 
+control QEMU system via `netcat`, eg:
+```bash
+# send single command and immediately close connection
+echo "system_powerdown" | nc -N -U /tmp/qemu-monitor.sock
+
+# run interactive (qemu) console to issue multiple commands
+nc -U /tmp/qemu-monitor.sock
+# (qemu) info registers
+# info registers
+
+# CPU#0
+#  PC=ffff800080f56688 X00=0000000000000005 X01=ffff0000ff5db690
+# X02=0000000000036931 X03=0000000000000000 X04=ffff80007d647000
+# X05=4000000000000000 X06=7fffffffffffffff X07=7fffffffffffffff
+# [cut]}
+# Q26=6e2f646d65747379:732f6e75722f0001 Q27=0000000000000000:0000000000000000
+# Q28=0000000000000000:0000000000000000 Q29=0000000000000000:0000000000000000
+# Q30=0000000000000000:0000000000000000 Q31=000000002e1f4428:0000000000000503
+# (qemu) x /8wx 0xffff800080f56688
+# x /8wx 0xffff800080f56688
+# ffff800080f56688: 0xd65f03c0 0xd503201f 0xd503233f 0xa9bf7bfd
+# ffff800080f56698: 0x910003fd 0x97fffff9 0xa8c17bfd 0xd50323bf
+# (qemu) system_powerdown
+# system_powerdown
+```
+To exit interactive console push `ctrl + a`. 
+
 ## QEMU process management
 ```shell
 # show qemu process info
